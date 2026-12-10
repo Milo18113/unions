@@ -47,3 +47,10 @@ test('change summaries', () => {
   assert.equal(changeSummary({ state: 'synced', added: 0, removed: 1, undone: 1 }), 'Undid 1 song added by hand')
   assert.equal(changeSummary({ state: 'synced', added: 0, removed: 0 }), 'No changes')
 })
+
+test('playlists are listed once even if Spotify repeats one across pages', async () => {
+  const { uniqueById } = await import('../src/lib/spotify.js')
+  const a = { id: 'a', name: 'Dump' }
+  const b = { id: 'b', name: 'Favoritos' }
+  assert.deepEqual(uniqueById([a, b, { ...a }, null, { name: 'no id' }]).map((p) => p.id), ['a', 'b'])
+})

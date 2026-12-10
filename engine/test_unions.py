@@ -330,5 +330,28 @@ class TokenHandling(unittest.TestCase):
         self.assertIn("isn't connected", run["error"])
 
 
+class Paging(unittest.TestCase):
+    def test_list_that_moves_while_paging_is_read_again(self):
+        songs = [{"track": {"uri": tr(i), "name": str(i), "artists": []}} for i in range(1, 6)]
+        calls = {"n": 0}
+
+        class S(U.Spotify):
+            def __init__(self):
+                self.h = {}
+
+            def _get(self, url):
+                calls["n"] += 1
+                if calls["n"] == 1:   # first page, 5 songs in total
+                    return {"items": songs[:3], "total": 5, "next": "p2"}
+                if calls["n"] == 2:   # a song was liked meanwhile: everything shifted by one
+                    return {"items": [songs[2], songs[3]], "total": 6, "next": None}
+                fresh = [{"track": {"uri": tr(9), "name": "new", "artists": []}}] + songs
+                return {"items": fresh, "total": 6, "next": None}
+
+        uris = [t["uri"] for t in S().liked_tracks()]
+        self.assertEqual(sorted(uris), sorted([tr(9)] + [tr(i) for i in range(1, 6)]))
+        self.assertEqual(calls["n"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()

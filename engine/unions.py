@@ -191,10 +191,20 @@ class Spotify:
         return http("GET", url, headers=self.h)
 
     def _paged(self, url):
-        while url:
-            page = self._get(url)
-            yield from page.get("items") or []
-            url = page.get("next")
+        """All items of a paged list. If the list changed while paging (you liked a song,
+        a playlist got edited), items shift between pages: one shows up twice and another
+        is skipped. The count then doesn't match Spotify's total, so read it again."""
+        items: list = []
+        for _ in range(3):
+            items, total, next_url = [], None, url
+            while next_url:
+                page = self._get(next_url)
+                items.extend(page.get("items") or [])
+                total = page.get("total", total)
+                next_url = page.get("next")
+            if total is None or len(items) == total:
+                break
+        return items
 
     def playlist(self, pid: str) -> dict:
         return self._get(f"/playlists/{pid}?fields=id,name,description,owner(id),snapshot_id")

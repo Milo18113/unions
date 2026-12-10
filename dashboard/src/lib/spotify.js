@@ -161,9 +161,36 @@ async function paged(path) {
   return out
 }
 
+/** Keep the first copy of each playlist id. */
+export function uniqueById(items) {
+  const seen = new Map()
+  for (const p of items) if (p?.id && !seen.has(p.id)) seen.set(p.id, p)
+  return [...seen.values()]
+}
+
+/**
+ * Your playlists, each once. Spotify orders this list by recent activity, so while you
+ * listen, a playlist can move between two page requests and show up twice (and another
+ * one go missing). Fetch the pages together, drop repeats, and read again if any are missing.
+ */
+async function allPlaylists() {
+  let best = []
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const first = await req('GET', '/me/playlists?limit=50')
+    const total = first?.total ?? 0
+    const offsets = []
+    for (let o = 50; o < total; o += 50) offsets.push(o)
+    const rest = await Promise.all(offsets.map((o) => req('GET', `/me/playlists?limit=50&offset=${o}`)))
+    const items = uniqueById([first, ...rest].flatMap((page) => page?.items || []))
+    if (items.length > best.length) best = items
+    if (items.length >= total) break
+  }
+  return best
+}
+
 export const spotify = {
   me: () => req('GET', '/me'),
-  playlists: () => paged('/me/playlists?limit=50'),
+  playlists: allPlaylists,
   likedTotal: async () => (await req('GET', '/me/tracks?limit=1'))?.total ?? null,
   createPlaylist: (name, description) =>
     req('POST', '/me/playlists', { name, description, public: false }),
