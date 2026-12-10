@@ -1,8 +1,9 @@
 name: Deploy dashboard
 
 # Builds the dashboard and publishes it to GitHub Pages.
-# Runs only when the repository variable DEPLOY_DASHBOARD is "true"
-# (set on the main Unions repo; copies don't need their own dashboard).
+# Runs on the main Unions repo, or on a copy whose repository variable
+# DEPLOY_DASHBOARD is "true" (copies normally use the shared dashboard).
+# Needs Settings → Pages → Source: GitHub Actions.
 
 on:
   push:
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    if: vars.DEPLOY_DASHBOARD == 'true'
+    if: github.repository == 'Milo18113/unions' || vars.DEPLOY_DASHBOARD == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
