@@ -12,10 +12,11 @@ async function boot() {
   } catch (e) {
     result = { error: e?.message || String(e) }
   }
-  // The first Spotify sign-in immediately chains into the second one (for the hourly job).
-  if (result?.purpose === 'session' && result.next === 'automation' && !result.error) {
-    await handleLoginResult(result)
-    return
+  // A dashboard sign-in is stored before the app renders (views check for it on mount);
+  // during setup it chains straight into the second sign-in, for the hourly job.
+  if (result?.purpose === 'session' && !result.error) {
+    if ((await handleLoginResult(result)) === 'redirecting') return
+    result = null
   }
   createApp(App).use(router).mount('#app')
   if (isConfigured()) {
