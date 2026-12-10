@@ -1,0 +1,53 @@
+name: Sync unions
+
+on:
+  schedule:
+    # Every hour at minute 07 (UTC). GitHub may start scheduled runs a few minutes late.
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      union:
+        description: "Union id to sync (leave empty to sync all)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: [unions.json]
+
+permissions:
+  contents: write   # the engine writes its state to the unions-state branch
+
+concurrency:
+  group: unions-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for unions.json
+        id: config
+        run: |
+          if [ -f unions.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No unions.json yet: nothing to sync."; fi
+
+      - uses: actions/setup-python@v5
+        if: steps.config.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        if: steps.config.outputs.present == 'true'
+        run: pip install --quiet --disable-pip-version-check -r engine/requirements.txt
+
+      - name: Sync
+        if: steps.config.outputs.present == 'true'
+        run: python engine/unions.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UNIONS_KEY: ${{ secrets.UNIONS_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          UNION_FILTER: ${{ inputs.union }}

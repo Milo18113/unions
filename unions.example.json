@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "settings": {
+    "paused": false,
+    "alerts": { "problems": true, "token": true },
+    "spotify_client_id": "your-spotify-app-client-id",
+    "dashboard_url": "https://milo18113.github.io/unions/"
+  },
+  "unions": [
+    {
+      "id": "u_alltechno01",
+      "name": "All Techno",
+      "target": "SPOTIFY_PLAYLIST_ID_OF_THE_UNION",
+      "color": "#1E3264",
+      "paused": false,
+      "sources": [
+        { "type": "playlist", "id": "SPOTIFY_PLAYLIST_ID", "name": "Dark Techno" },
+        { "type": "playlist", "id": "SPOTIFY_PLAYLIST_ID", "name": "Melodic Techno" }
+      ]
+    },
+    {
+      "id": "u_totalmix01",
+      "name": "Total Mix",
+      "target": "SPOTIFY_PLAYLIST_ID_OF_THE_UNION",
+      "color": "#8D67AB",
+      "paused": false,
+      "sources": [
+        { "type": "union", "id": "u_alltechno01", "name": "All Techno" },
+        { "type": "liked", "name": "Liked Songs" }
+      ]
+    }
+  ]
+}
