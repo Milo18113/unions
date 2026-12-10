@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import Cover from '../components/Cover.vue'
 import { describe, saveConfig, store, toast } from '../lib/store.js'
-import { NeedsLogin, hasSession, imageOf, spotify, startLogin, trackCount } from '../lib/spotify.js'
+import { NeedsLogin, hasSession, imageOf, sessionHasScope, spotify, startLogin, trackCount } from '../lib/spotify.js'
+import { renderCoverJpeg } from '../lib/cover.js'
 import { randomId } from '../lib/crypto.js'
 import { buildDescription, canInclude, nextColor, sourceKey } from '../lib/unions.js'
 import { plural } from '../lib/format.js'
@@ -25,6 +26,8 @@ const playlists = ref(null)
 const likedTotal = ref(null)
 const loadError = ref('')
 const needLogin = ref(!hasSession())
+// New unions get a cover, which needs one extra Spotify permission (asked once).
+const missingScope = ref(!editing.value && hasSession() && !sessionHasScope('ugc-image-upload'))
 const busy = ref(false)
 const formError = ref('')
 
@@ -53,7 +56,7 @@ async function load() {
     else loadError.value = describe(e)
   }
 }
-onMounted(() => { if (!needLogin.value) load() })
+onMounted(() => { if (!needLogin.value && !missingScope.value) load() })
 
 function signIn() {
   startLogin({ clientId: store.clientId, purpose: 'session', returnTo: `#${route.fullPath}` })
@@ -91,14 +94,24 @@ async function save() {
       toast('Saved. Syncing now…')
       router.push(`/union/${u.id}`)
     } else {
-      const target = targetMode.value === 'new'
-        ? (await spotify.createPlaylist(trimmed, description.value)).id
-        : existingTarget.value
+      const color = nextColor(store.config?.unions || [])
+      let target = existingTarget.value
+      let coverFailed = false
+      if (targetMode.value === 'new') {
+        target = (await spotify.createPlaylist(trimmed, description.value)).id
+        try {
+          await spotify.uploadCover(target, renderCoverJpeg(color, sources.value.length))
+        } catch {
+          coverFailed = true // never block creating the union over its picture
+        }
+      }
       const id = randomId()
       await saveConfig((cfg) => {
-        cfg.unions.push({ id, name: trimmed, target, color: nextColor(cfg.unions), paused: false, sources: sources.value })
+        cfg.unions.push({ id, name: trimmed, target, color, paused: false, sources: sources.value })
       }, `Create union ${trimmed}`)
-      toast(`Created ${trimmed}. First sync starting…`)
+      toast(coverFailed
+        ? `Created ${trimmed}, but Spotify didn’t take the cover. First sync starting…`
+        : `Created ${trimmed}. First sync starting…`)
       router.push(`/union/${id}`)
     }
   } catch (e) {
@@ -179,8 +192,9 @@ async function save() {
 
     <section class="picker" aria-label="Add sources">
       <h2 style="margin: 0 8px; font-size: 20px; font-weight: 700">Add sources</h2>
-      <div v-if="needLogin" class="stack" style="gap: 12px; margin: 0 8px">
-        <p class="sub">Sign in to Spotify to see your playlists.</p>
+      <div v-if="needLogin || missingScope" class="stack" style="gap: 12px; margin: 0 8px">
+        <p v-if="needLogin" class="sub">Sign in to Spotify to see your playlists.</p>
+        <p v-else class="sub">New unions get a cover with their circles. Spotify needs you to allow that once: sign in again and you’re set.</p>
         <button class="btn" style="align-self: flex-start" @click="signIn">Sign in to Spotify</button>
       </div>
       <template v-else>

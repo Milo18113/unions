@@ -12,6 +12,7 @@ Unions runs on **GitHub Actions in a repo of your own** and is managed from a we
 
 - **Unions of anything you own:** playlists, Liked Songs, and other unions (Unions syncs them in the right order and refuses loops).
 - **Managed playlists:** each union is exactly the sum of its sources. Songs added or removed by hand are undone, and the playlist's description says so.
+- **Covers:** playlists that Unions creates get a cover in the union's color with its circles. Change it any time in Spotify: Unions never touches covers after that.
 - **Safe with missing sources:** if a source playlist is deleted or you lose access, the union keeps syncing from the others and warns you. Its songs stay until you remove that source.
 - **Hourly sync**, plus right after you change a union and whenever you press *Sync*.
 - **History:** every run, what changed and which songs came and went.

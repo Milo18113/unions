@@ -69,7 +69,7 @@ Safety rules:
 
 - **GitHub:** a fine-grained token for one repo (Actions, Contents, Secrets: read and write), kept in the browser's `localStorage` only.
 - **Spotify:** the dashboard signs in twice with PKCE (no client secret anywhere):
-  1. a session for the dashboard itself (listing playlists, creating and deleting union playlists), kept in `localStorage`;
+  1. a session for the dashboard itself (listing playlists, creating and deleting union playlists, uploading the cover of playlists it creates, which adds the `ugc-image-upload` scope), kept in `localStorage`;
   2. a separate authorization for the hourly job. The dashboard makes a fresh random AES-256 key, stores it as the `UNIONS_KEY` secret (GitHub encrypts it with the repo's public key, via libsodium), encrypts the refresh token with it (AES-GCM, AAD `unions-token-v1`) and writes `token.json` to `unions-state`.
 - Spotify refresh tokens expire **6 months after authorization**, whatever happens in between. The engine warns 14 days ahead; *Reconnect* repeats step 2.
 - `token.json` carries `gen` (the authorization time). If the dashboard reconnects while a run is in progress, the engine keeps the newer token instead of overwriting it.
@@ -81,6 +81,7 @@ Known risk: Spotify doesn't document whether a new authorization revokes older r
 - Playlist items use `/playlists/{id}/items` (the old `/tracks` endpoints were removed); items are under `item`.
 - Only playlists the user owns or collaborates on return their items.
 - Deleting a playlist is `DELETE /me/library?uris=spotify:playlist:{id}`; Spotify keeps it recoverable for 90 days.
+- Covers: `PUT /playlists/{id}/images` with a base64 JPEG (max 256 KB). The dashboard draws it on a canvas (640×640) right after creating the playlist; the engine never changes covers.
 - Development Mode apps need the owner to have Premium and allow up to 5 authorized users per Client ID. That's why every user brings their own Spotify app.
 
 ## Future: live updates (not built)

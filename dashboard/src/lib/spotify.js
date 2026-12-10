@@ -10,6 +10,8 @@ export const SCOPES = [
   'playlist-modify-public',
   'user-library-read',
 ].join(' ')
+// The dashboard's own session also uploads covers for new unions; the hourly job never needs that.
+export const SESSION_SCOPES = `${SCOPES} ugc-image-upload`
 
 export class SpotifyError extends Error {
   constructor(status, message) {
@@ -42,7 +44,7 @@ export async function startLogin({ clientId, purpose, returnTo, next = null }) {
     redirect_uri: redirectUri(),
     code_challenge_method: 'S256',
     code_challenge: b64url(await sha256(verifier)),
-    scope: SCOPES,
+    scope: purpose === 'session' ? SESSION_SCOPES : SCOPES,
     state,
   })
   window.location.assign(`${AUTH}/authorize?${params}`)
@@ -82,6 +84,7 @@ export async function completeLogin() {
       access_token: tok.access_token,
       refresh_token: tok.refresh_token,
       expires_at: Date.now() + (tok.expires_in || 3600) * 1000,
+      scope: tok.scope || '',
     },
   }
 }
@@ -119,6 +122,7 @@ async function accessToken(force = false) {
     access_token: tok.access_token,
     refresh_token: tok.refresh_token || s.refresh_token,
     expires_at: Date.now() + (tok.expires_in || 3600) * 1000,
+    scope: tok.scope || s.scope || '',
   })
   return tok.access_token
 }
@@ -164,6 +168,15 @@ export const spotify = {
   createPlaylist: (name, description) =>
     req('POST', '/me/playlists', { name, description, public: false }),
   updatePlaylist: (id, fields) => req('PUT', `/playlists/${id}`, fields),
+  async uploadCover(id, base64Jpeg) {
+    const token = await accessToken()
+    const res = await fetch(`${API}/playlists/${id}/images`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },
+      body: base64Jpeg,
+    })
+    if (!res.ok) throw new SpotifyError(res.status, 'Spotify didn’t accept the cover image.')
+  },
   async deletePlaylist(id) {
     // "Deleting" your own playlist = removing it from your library; Spotify keeps it
     // recoverable for 90 days (account page → Recover playlists).
@@ -182,6 +195,10 @@ export const spotify = {
 
 export function hasSession() {
   return Boolean(getSession()?.refresh_token)
+}
+
+export function sessionHasScope(scope) {
+  return (getSession()?.scope || '').split(' ').includes(scope)
 }
 
 export const trackCount = (p) => p?.items?.total ?? p?.tracks?.total ?? null
