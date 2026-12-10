@@ -9,7 +9,8 @@ import { redirectUri } from '../lib/spotify.js'
 import { randomTopic } from '../lib/crypto.js'
 import { local } from '../lib/storage.js'
 
-const TEMPLATE = 'https://github.com/Milo18113/unions'
+const TEMPLATE = 'https://github.com/Milo18113/unions/generate'
+const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=Unions&description=Unions+dashboard&expires_in=365&contents=write&actions=write&secrets=write'
 const router = useRouter()
 const step = ref(local.get('setupStep', store.repo && store.ghToken ? 2 : 1))
 const setStep = (n) => { step.value = n; local.set('setupStep', n) }
@@ -121,7 +122,7 @@ const steps = computed(() => [
             <span class="n">1</span>
             <div class="stack" style="gap: 10px">
               <strong>Create your copy of Unions</strong>
-              <span class="sub">On the Unions repo, choose “Use this template” → “Create a new repository”. Private is fine.</span>
+              <span class="sub">GitHub opens “Create a new repository” from the Unions template. Pick a name; private is recommended.</span>
               <a :href="TEMPLATE" target="_blank" rel="noopener" class="pill sm" style="align-self: flex-start">Open the template <Icon name="external" :size="14" /></a>
             </div>
           </li>
@@ -129,8 +130,8 @@ const steps = computed(() => [
             <span class="n">2</span>
             <div class="stack" style="gap: 10px">
               <strong>Create a fine-grained token for that repo only</strong>
-              <span class="sub">Repository access: only your copy. Permissions: <b>Actions</b>, <b>Contents</b> and <b>Secrets</b>, each “Read and write”.</span>
-              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" class="pill sm" style="align-self: flex-start">Create a token <Icon name="external" :size="14" /></a>
+              <span class="sub">The link pre-fills the permissions (<b>Actions</b>, <b>Contents</b> and <b>Secrets</b>, read and write). Under Repository access, choose “Only select repositories” and pick your copy.</span>
+              <a :href="TOKEN_URL" target="_blank" rel="noopener" class="pill sm" style="align-self: flex-start">Create a token <Icon name="external" :size="14" /></a>
             </div>
           </li>
           <li>
